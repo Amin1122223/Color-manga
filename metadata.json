@@ -1,0 +1,5 @@
+{
+  "name": "AI Manga Colorizer",
+  "description": "An AI-powered tool to color black and white manga pages. Users can provide their Gemini API key, upload a manga page, and describe the desired coloring style to receive a professionally colorized image.",
+  "requestFramePermissions": []
+}

@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ملون المانجا بالذكاء الاصطناعي</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              primary: {
+                '50': '#f0f9ff',
+                '100': '#e0f2fe',
+                '200': '#bae6fd',
+                '300': '#7dd3fc',
+                '400': '#38bdf8',
+                '500': '#0ea5e9',
+                '600': '#0284c7',
+                '700': '#0369a1',
+                '800': '#075985',
+                '900': '#0c4a6e',
+                '950': '#082f49',
+              },
+            },
+          }
+        }
+      }
+    </script>
+    <script type="importmap">
+{
+  "imports": {
+    "@google/genai": "https://aistudiocdn.com/@google/genai@^1.22.0",
+    "react": "https://aistudiocdn.com/react@^19.2.0",
+    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/",
+    "react/": "https://aistudiocdn.com/react@^19.2.0/"
+  }
+}
+</script>
+    <style>
+        .drop-zone--over {
+            border-style: solid;
+            border-color: #0ea5e9;
+        }
+        .spinner {
+            border-color: rgba(255, 255, 255, 0.2);
+            border-top-color: #0ea5e9;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-200 font-sans">
+    <div class="container mx-auto p-4 lg:p-8">
+        <header class="text-center mb-8">
+            <h1 class="text-4xl sm:text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-sky-400 to-primary-500 mb-2">
+                ملون المانجا بالذكاء الاصطناعي
+            </h1>
+            <p class="text-gray-400 text-lg">
+                أضف الحياة إلى صفحات المانجا الخاصة بك بقوة Gemini.
+            </p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <!-- Control Panel -->
+            <aside class="lg:col-span-4 bg-gray-800/50 rounded-2xl shadow-2xl p-6 backdrop-blur-sm border border-gray-700 h-fit">
+                <div class="space-y-6">
+                    <div>
+                        <label for="api-key" class="block text-sm font-medium text-gray-400 mb-2">1. مفتاح Gemini API</label>
+                        <input id="api-key" type="password" placeholder="أدخل مفتاح API الخاص بك" class="block w-full bg-gray-900 border border-gray-600 rounded-lg shadow-sm py-2 px-3 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition duration-200">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-400 mb-2">2. ارفع صفحة المانجا</label>
+                        <div id="drop-zone" class="flex justify-center items-center w-full px-6 py-10 border-2 border-dashed border-gray-600 rounded-lg text-center cursor-pointer hover:bg-gray-800 transition-colors">
+                            <div class="text-gray-400">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="mx-auto h-12 w-12" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-4-4V7a4 4 0 014-4h1.586a1 1 0 01.707.293l1.414 1.414a1 1 0 00.707.293H13a4 4 0 014 4v1.586a1 1 0 00.293.707l1.414 1.414a1 1 0 01.293.707V16a4 4 0 01-4 4H7z" /></svg>
+                                <p class="mt-2">اسحب وأفلت الصورة هنا، أو انقر للاختيار</p>
+                                <p class="text-xs mt-1">PNG, JPG, WEBP</p>
+                            </div>
+                        </div>
+                        <input type="file" id="file-input" class="hidden" accept="image/png, image/jpeg, image/webp">
+                    </div>
+
+                    <div>
+                        <label for="prompt" class="block text-sm font-medium text-gray-400 mb-2">3. وصف نمط التلوين</label>
+                        <textarea id="prompt" rows="4" placeholder="مثال: ألوان زاهية ومشبعة بأسلوب الشونين، مع إضاءة درامية." class="block w-full bg-gray-900 border border-gray-600 rounded-lg shadow-sm py-2 px-3 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition duration-200"></textarea>
+                    </div>
+
+                    <div class="pt-2">
+                        <button id="colorize-btn" disabled class="w-full flex items-center justify-center bg-primary-600 hover:bg-primary-700 disabled:bg-primary-800 disabled:text-gray-400 disabled:cursor-not-allowed text-white font-bold py-3 px-4 rounded-lg transition-all duration-300 text-lg focus:outline-none focus:ring-4 focus:ring-primary-500/50">
+                            <span>لون المانجا</span>
+                        </button>
+                    </div>
+                    <div id="error-message" class="text-red-400 text-center text-sm"></div>
+                </div>
+            </aside>
+
+            <!-- Display Panel -->
+            <main class="lg:col-span-8 space-y-8">
+                <!-- Original Image -->
+                <div id="original-container" class="bg-gray-800/50 rounded-2xl shadow-2xl p-6 backdrop-blur-sm border border-gray-700 hidden">
+                    <h2 class="text-2xl font-bold text-gray-300 mb-4">الأصلية</h2>
+                    <div class="bg-gray-900/70 rounded-xl border border-gray-700 overflow-hidden">
+                        <img id="original-image" src="#" alt="Original manga page" class="w-full h-auto object-contain">
+                    </div>
+                </div>
+
+                <!-- Colorized Image -->
+                <div id="result-container" class="bg-gray-800/50 rounded-2xl shadow-2xl p-6 backdrop-blur-sm border border-gray-700 hidden">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-2xl font-bold text-gray-300">النتيجة الملونة</h2>
+                        <a id="download-btn" href="#" download="colorized-manga.png" class="hidden items-center space-x-2 text-gray-300 hover:text-white transition-colors duration-200 bg-gray-700/50 hover:bg-gray-700 px-4 py-2 rounded-lg">
+                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                            <span>تحميل</span>
+                        </a>
+                    </div>
+                    <div id="result-wrapper" class="bg-gray-900/70 rounded-xl border border-gray-700 min-h-[300px] flex items-center justify-center overflow-hidden">
+                        <img id="result-image" src="#" alt="Colorized manga page" class="w-full h-auto object-contain hidden">
+                        <div id="loader" class="text-center text-gray-400 hidden">
+                            <div class="spinner w-12 h-12 rounded-full border-4 mx-auto"></div>
+                            <p class="mt-4 text-lg">جاري التلوين... قد تستغرق هذه العملية دقيقة.</p>
+                        </div>
+                         <div id="placeholder-result" class="text-center text-gray-500">
+                             <p>ستظهر نتيجتك الملونة هنا.</p>
+                         </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+        <footer class="text-center mt-12 text-gray-500 text-sm">
+            <p>مدعوم بواسطة Google Gemini</p>
+        </footer>
+    </div>
+    <script type="module" src="/index.js"></script>
+</body>
+</html>
